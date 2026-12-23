@@ -33,12 +33,14 @@ interface GitHubContentResponse {
 }
 
 const DEFAULT_CONFIG: SyncConfig = {
-  owner: '',
-  repo: '',
+  // 本项目专属默认值：数据存独立私有仓库 rent-data，新设备打开即预填
+  owner: 'zhouYJ-hub',
+  repo: 'rent-data',
   branch: 'main',
   path: 'data/records.json',
   token: '',
-  autoPush: false,
+  // 新设备默认开启「修改后自动同步」；旧设备沿用各自保存的开关状态
+  autoPush: true,
   lastSyncAt: null
 }
 
@@ -144,8 +146,23 @@ async function fetchRemote(config: SyncConfig): Promise<RemoteFile | null> {
 
   const data = (await res.json()) as GitHubContentResponse
   const sha = typeof data.sha === 'string' ? data.sha : null
-  const content = typeof data.content === 'string' ? base64ToUtf8(data.content) : ''
-  return { sha, content }
+  let content = typeof data.content === 'string' ? base64ToUtf8(data.content) : ''
+
+  // 文件超过 1MB 时 Contents API 不返回内容（content 为空、encoding 为 none），
+  // 需改用 raw 媒体类型直接拉取原文件（GitHub 支持到 100MB）
+  if (!content && sha) {
+    const rawRes = await fetch(url, {
+      headers: { ...authHeaders(config), Accept: 'application/vnd.github.raw' },
+      cache: 'no-store'
+    })
+    if (!rawRes.ok) {
+      throw new Error(`读取云端数据失败（HTTP ${rawRes.status}）`)
+    }
+    content = await rawRes.text()
+  }
+
+  // 空文件按「云端无数据」处理，避免 JSON.parse('') 误报格式错误
+  return content ? { sha, content } : null
 }
 
 /** 解析云端 JSON，兼容 { records: [...] } 与纯数组两种格式 */
@@ -357,6 +374,7 @@ export const useSyncStore = defineStore('sync', () => {
     lastSyncAt,
     lastError,
     sync,
+    autoPush,
     updateConfig
   }
 })

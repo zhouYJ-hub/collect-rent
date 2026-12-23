@@ -56,7 +56,7 @@ npm run preview
    - Permissions → Repository permissions → **Contents：Read and write**
 3. 打开 App 底部「云同步」页，填写用户名 / 仓库名 / 分支（默认 `main`）/
    文件路径（默认 `data/records.json`）/ Token，保存；
-4. 点击「**立即同步**」，之后也可开启「修改后自动同步」。
+4. 点击「**立即同步**」；「修改后自动同步」默认已开启，也可在云同步页随时关闭。
 
 ### 同步规则（准实时双向）
 
@@ -75,6 +75,7 @@ npm run preview
 | 404 | `rent-data` 是空仓库（无 main 分支） | 打开仓库页点 “Add a README file”，或改配置里的分支名 |
 | 401/403 | Token 过期或没给 Contents 读写权限 | 重新生成 Token 并在云同步页更新 |
 | 409 | 云端刚被其他设备修改 | 再点一次同步（会自动合并） |
+| 云端数据格式不正确 | `records.json` 超过 1MB，GitHub Contents API 不返回大文件内容 | 已修复：自动改用 raw 方式拉取；建议定期清理旧抄表照片控制体积 |
 - Token 只保存在本机浏览器 localStorage，**不会打进网页代码**；建议只授权单个私有仓库，泄露影响可控；
 - GitHub API 免费额度为认证后 5000 次/小时，个人记账场景绰绰有余。
 

@@ -48,6 +48,17 @@ async function onSync(): Promise<void> {
     // 错误信息已显示在页面顶部 NoticeBar
   }
 }
+
+/** 自动同步开关：拨动即保存，无需再点「保存配置」；开启时立即上传一次 */
+function onAutoPushChange(value: boolean): void {
+  store.updateConfig({ autoPush: value })
+  if (value) {
+    void store.autoPush()
+    showToast('已开启：记录修改后自动上传')
+  } else {
+    showToast('已关闭自动上传')
+  }
+}
 </script>
 
 <template>
@@ -111,13 +122,13 @@ async function onSync(): Promise<void> {
         <van-field
           v-model="form.owner"
           label="用户名"
-          placeholder="如：octocat"
+          placeholder="默认 zhouYJ-hub"
           clearable
         />
         <van-field
           v-model="form.repo"
           label="仓库名"
-          placeholder="只填 rent-data，不带网址/.git"
+          placeholder="默认 rent-data，不带网址/.git"
           clearable
         />
         <van-field v-model="form.branch" label="分支" placeholder="main" clearable />
@@ -136,7 +147,12 @@ async function onSync(): Promise<void> {
         />
         <van-cell center title="修改后自动同步">
           <template #right-icon>
-            <van-switch v-model="form.autoPush" size="22px" :disabled="!formValid" />
+            <van-switch
+              v-model="form.autoPush"
+              size="22px"
+              :disabled="!formValid"
+              @update:model-value="onAutoPushChange"
+            />
           </template>
         </van-cell>
         <div class="card-actions">
@@ -162,7 +178,7 @@ async function onSync(): Promise<void> {
         </van-button>
         <div class="auto-rules">
           <div class="rule-item">📥 打开网页时自动从云端拉取最新数据</div>
-          <div class="rule-item">📤 新增 / 修改 / 删除 / 标记收款后自动上传（需开启下方开关）</div>
+          <div class="rule-item">📤 新增 / 修改 / 删除 / 标记收款后自动上传（默认已开启，可在下方关闭）</div>
           <div class="rule-item">🔄 切回页面自动刷新云端（5 分钟节流）</div>
           <div class="rule-item">🤝 多设备按「最后修改时间」自动合并，删除也会同步</div>
         </div>
