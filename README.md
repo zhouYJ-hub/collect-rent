@@ -56,7 +56,7 @@ npm run preview
    - Permissions → Repository permissions → **Contents：Read and write**
 3. 打开 App 底部「云同步」页，填写用户名 / 仓库名 / 分支（默认 `main`）/
    文件路径（默认 `data/records.json`）/ Token，保存；
-4. 点击「**立即同步**」；「修改后自动同步」默认已开启，也可在云同步页随时关闭。
+4. 点击「**立即同步**」；打开网页会自动同步一次，之后新增 / 修改 / 删除 / 标记收款也都会自动同步（全程自动，无需设置）。
 
 ### 同步规则（准实时双向）
 

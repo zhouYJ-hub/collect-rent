@@ -34,8 +34,7 @@ function saveConfig(): void {
     repo: form.repo.trim(),
     branch: form.branch.trim() || 'main',
     path: form.path.trim() || 'data/records.json',
-    token: form.token.trim(),
-    autoPush: form.autoPush
+    token: form.token.trim()
   })
   showToast('配置已保存')
 }
@@ -85,16 +84,6 @@ async function onResetAll(): Promise<void> {
   }
 }
 
-/** 自动同步开关：拨动即保存，无需再点「保存配置」；开启时立即上传一次 */
-function onAutoPushChange(value: boolean): void {
-  store.updateConfig({ autoPush: value })
-  if (value) {
-    void store.autoPush()
-    showToast('已开启：记录修改后自动上传')
-  } else {
-    showToast('已关闭自动上传')
-  }
-}
 </script>
 
 <template>
@@ -181,16 +170,6 @@ function onAutoPushChange(value: boolean): void {
           placeholder="fine-grained PAT"
           clearable
         />
-        <van-cell center title="修改后自动同步">
-          <template #right-icon>
-            <van-switch
-              v-model="form.autoPush"
-              size="22px"
-              :disabled="!formValid"
-              @update:model-value="onAutoPushChange"
-            />
-          </template>
-        </van-cell>
         <div class="card-actions">
           <van-button round block type="primary" @click="saveConfig">保存配置</van-button>
         </div>
@@ -213,8 +192,8 @@ function onAutoPushChange(value: boolean): void {
           立即同步（云端 ⇄ 本机合并）
         </van-button>
         <div class="auto-rules">
-          <div class="rule-item">📥 打开网页时自动从云端拉取最新数据</div>
-          <div class="rule-item">📤 新增 / 修改 / 删除 / 标记收款后自动上传（默认已开启，可在下方关闭）</div>
+          <div class="rule-item">📥 打开网页时自动同步一次（拉取最新 + 上传本地未同步改动）</div>
+          <div class="rule-item">📤 新增 / 修改 / 删除 / 标记收款后自动上传（自动开启，无需设置）</div>
           <div class="rule-item">🔄 切回页面自动刷新云端（5 分钟节流）</div>
           <div class="rule-item">🤝 多设备按「最后修改时间」自动合并，删除也会同步</div>
         </div>

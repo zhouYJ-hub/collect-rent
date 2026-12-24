@@ -22,8 +22,6 @@ export interface SyncConfig {
   path: string
   /** Fine-grained Personal Access Token（仅需该仓库 Contents 读写权限） */
   token: string
-  /** 修改记录后自动上传 */
-  autoPush: boolean
   lastSyncAt?: number | null
 }
 
@@ -39,8 +37,6 @@ const DEFAULT_CONFIG: SyncConfig = {
   branch: 'main',
   path: 'data/records.json',
   token: '',
-  // 新设备默认开启「修改后自动同步」；旧设备沿用各自保存的开关状态
-  autoPush: true,
   lastSyncAt: null
 }
 
@@ -332,7 +328,12 @@ export const useSyncStore = defineStore('sync', () => {
 
   /** 记录变化（增/改/删/切换已收）后的自动上传：同样先合并，绝不覆盖其他设备 */
   async function autoPush(): Promise<void> {
-    if (syncing.value || !configured.value) return
+    if (!configured.value) return
+    // 恰好在另一轮同步中：等它结束后自动补传一次，保证这期间的改动不丢
+    if (syncing.value) {
+      scheduleAutoPush()
+      return
+    }
     syncing.value = true
     try {
       await syncCore(true)
@@ -380,18 +381,18 @@ export const useSyncStore = defineStore('sync', () => {
     }, AUTO_PUSH_DELAY_MS)
   }
 
-  // 监听本地记录变化，防抖后自动上传（开启「修改后自动同步」时生效）
+  // 监听本地记录变化，防抖后自动上传（配置好同步即生效，无需任何开关）
   watch(
     () => rent.records,
     () => {
-      if (suppressEcho || syncing.value) return
-      if (!config.value.autoPush || !configured.value) return
+      if (suppressEcho || !configured.value) return
       scheduleAutoPush()
     },
     { deep: true }
   )
 
-  // 应用启动后自动从云端拉取最新数据（静默合并）
+  // 应用初始化后 800ms 自动完整同步一次：拉取云端合并；
+  // 本地有未上传的改动（含 suppressEcho 窗口期落下的）也会顺带写入云端
   setTimeout(() => {
     void backgroundPull()
   }, 800)

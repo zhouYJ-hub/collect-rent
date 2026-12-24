@@ -129,7 +129,7 @@ npm run deploy     # gh-pages 手动部署（备用方案，主路径是 Actions
 ### 6.2 sync store（src/stores/sync.ts）
 
 - 配置存 localStorage 键 `zyj-collect-rent:sync:v1`：
-  - `owner / repo / branch / path / token / autoPush / lastSyncAt`
+  - `owner / repo / branch / path / token / lastSyncAt`
   - 默认值：用户名 `zhouYJ-hub`、仓库 `rent-data`、分支 `main`、路径 `data/records.json`（新设备打开即预填）
 - Token 仅存本机浏览器，**不会进入构建产物**；建议只授权单个私有仓库 Contents 读写
 - GitHub API：`GET/PUT /repos/{owner}/{repo}/contents/{path}?ref={branch}`
@@ -142,9 +142,9 @@ npm run deploy     # gh-pages 手动部署（备用方案，主路径是 Actions
   - 远端文件不存在时按空数组处理（首次上传）
 - 同步调度：
   - 手动 `sync()`：双向合并 + 强制上传
-  - 启动后 800ms 静默 `backgroundPull()`
+  - 启动后 800ms 静默 `backgroundPull()`：完整同步一次（拉取合并，本地有未上传改动也会顺带写入）
   - 页面切回可见且距上次同步 > 5 分钟时自动拉取
-  - 「修改后自动同步」**默认开启**（`autoPush: true`），本地记录变化经 3 秒防抖自动上传；云同步页开关拨动即时保存并立即触发一次上传
+  - 「修改后自动同步」**无条件开启**（配置好同步即生效，无开关）：本地记录变化经 3 秒防抖自动上传；同步进行中的改动会在该轮结束后自动补传
   - `suppressEcho` 防止合并替换本地数据时触发自动上传回声
   - `resetAll()`：清空本机 + 云端全部记录（云同步页「危险操作」，二次确认后调用），是唯一允许不合并直接覆盖云端的路径
 - 错误处理：
