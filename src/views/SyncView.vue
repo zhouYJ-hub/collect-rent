@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue'
-import { showToast } from 'vant'
+import { showConfirmDialog, showToast } from 'vant'
 
 import { useSyncStore, type SyncConfig } from '@/stores/sync'
 import { formatDateTime } from '@/utils/format'
@@ -44,6 +44,27 @@ async function onSync(): Promise<void> {
   try {
     await store.sync()
     showToast('同步成功')
+  } catch {
+    // 错误信息已显示在页面顶部 NoticeBar
+  }
+}
+
+/** 清空全部数据：本机 + 云端一起清空（同步配置保留），需二次确认 */
+async function onResetAll(): Promise<void> {
+  try {
+    await showConfirmDialog({
+      title: '清空全部数据',
+      message:
+        '将删除本机与云端 rent-data 的全部记录（含历史删除记录），并立即同步生效。Token 等配置保留，之后新增记录照常自动同步。云端 git 历史仍保存旧版本。确定继续吗？',
+      confirmButtonText: '全部删除',
+      cancelButtonText: '取消'
+    })
+  } catch {
+    return // 用户取消
+  }
+  try {
+    await store.resetAll()
+    showToast('已清空全部数据')
   } catch {
     // 错误信息已显示在页面顶部 NoticeBar
   }
@@ -186,6 +207,17 @@ function onAutoPushChange(value: boolean): void {
           云端与本机按「最后修改时间」自动合并，双方独有的记录都会保留；
           在新手机 / 新浏览器上填好同一配置即可自动恢复全部数据。
         </p>
+      </section>
+
+      <section class="sync-card danger-card">
+        <h2 class="card-heading">危险操作</h2>
+        <p class="danger-tip">
+          清空本机与云端的全部记录；同步配置（Token 等）保留，
+          清空后新增 / 修改 / 删除都会照常自动同步到 rent-data。
+        </p>
+        <van-button round block type="danger" :loading="store.syncing" @click="onResetAll">
+          清空全部数据
+        </van-button>
       </section>
     </main>
   </div>
@@ -333,5 +365,16 @@ function onAutoPushChange(value: boolean): void {
   font-size: 12px;
   line-height: 1.6;
   color: var(--text-main);
+}
+
+.danger-card {
+  border: 1px dashed #ee0a24;
+}
+
+.danger-tip {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--text-sub);
 }
 </style>

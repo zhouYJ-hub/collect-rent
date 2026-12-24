@@ -165,6 +165,23 @@ async function fetchRemote(config: SyncConfig): Promise<RemoteFile | null> {
   return content ? { sha, content } : null
 }
 
+/** 只取云端文件的 sha（覆盖写用），不下载内容；文件不存在返回 null */
+async function fetchRemoteSha(config: SyncConfig): Promise<string | null> {
+  const url = `${apiUrl(config)}?ref=${encodeURIComponent(config.branch.trim())}`
+  const res = await fetch(url, { headers: authHeaders(config), cache: 'no-store' })
+
+  if (res.status === 404) return null
+  if (res.status === 401 || res.status === 403) {
+    throw new Error('Token 无效或没有权限（需勾选该仓库的 Contents: Read and write）')
+  }
+  if (!res.ok) {
+    throw new Error(`读取云端数据失败（HTTP ${res.status}）`)
+  }
+
+  const data = (await res.json()) as GitHubContentResponse
+  return typeof data.sha === 'string' ? data.sha : null
+}
+
 /** 解析云端 JSON，兼容 { records: [...] } 与纯数组两种格式 */
 function parseRemotePayload(content: string): RentRecord[] {
   try {
@@ -327,6 +344,34 @@ export const useSyncStore = defineStore('sync', () => {
     }
   }
 
+  /**
+   * 清空全部数据：把空记录数组直接写回云端并清空本机。
+   * 这是全项目唯一允许「不先合并就覆盖云端」的路径：
+   * 用户在双重确认后主动发起的全量重置，云端 git 历史保留每一版可找回。
+   */
+  async function resetAll(): Promise<void> {
+    if (syncing.value) return
+    if (!configured.value) throw new Error('请先完整填写并保存同步配置')
+
+    syncing.value = true
+    lastError.value = null
+    try {
+      const sha = await fetchRemoteSha(config.value)
+      await pushRemote(config.value, [], sha)
+      suppressEcho = true
+      rent.replaceAll([])
+      await nextTick()
+      config.value = { ...config.value, lastSyncAt: Date.now() }
+      persistConfig(config.value)
+    } catch (error) {
+      lastError.value = error instanceof Error ? error.message : '清空失败，请检查网络与配置'
+      throw error
+    } finally {
+      suppressEcho = false
+      syncing.value = false
+    }
+  }
+
   function scheduleAutoPush(): void {
     if (pushTimer) clearTimeout(pushTimer)
     pushTimer = setTimeout(() => {
@@ -375,6 +420,7 @@ export const useSyncStore = defineStore('sync', () => {
     lastError,
     sync,
     autoPush,
+    resetAll,
     updateConfig
   }
 })

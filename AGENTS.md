@@ -146,6 +146,7 @@ npm run deploy     # gh-pages 手动部署（备用方案，主路径是 Actions
   - 页面切回可见且距上次同步 > 5 分钟时自动拉取
   - 「修改后自动同步」**默认开启**（`autoPush: true`），本地记录变化经 3 秒防抖自动上传；云同步页开关拨动即时保存并立即触发一次上传
   - `suppressEcho` 防止合并替换本地数据时触发自动上传回声
+  - `resetAll()`：清空本机 + 云端全部记录（云同步页「危险操作」，二次确认后调用），是唯一允许不合并直接覆盖云端的路径
 - 错误处理：
   - 401/403 → Token 无效或权限不足
   - 409 → 云端刚被其他设备改，提示再同步一次
@@ -199,7 +200,7 @@ npm run deploy     # gh-pages 手动部署（备用方案，主路径是 Actions
 1. **软删除墓碑不能被清理**：`records` 数组保留 `deleted: true` 的记录，否则其他设备删除会「复活」
 2. **所有界面读取必须过滤 `deleted`**：统一走 `sortedRecords` / `recordsOfMonth` 等
 3. **`updatedAt` 是同步胜出依据**：任何业务写操作（含 togglePaid、软删除）都必须更新它
-4. **同步前必须先拉取合并**：任何 push 都走 `syncCore`，禁止直接把本地数据覆盖云端
+4. **同步前必须先拉取合并**：任何 push 都走 `syncCore`，禁止直接把本地数据覆盖云端；唯一例外是 `resetAll()`（用户主动全量清空，云端 git 历史兜底）
 5. **路由保持 hash 模式、`base` 保持 `./`**：GitHub Pages 部署依赖这两点
 6. **Token 只能存 localStorage**：不得写入代码、构建配置或仓库文件
 7. **云端 payload 格式**为 `{ version, exportedAt, records }`，同时兼容解析纯数组（旧格式）
