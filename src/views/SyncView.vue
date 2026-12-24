@@ -49,19 +49,34 @@ async function onSync(): Promise<void> {
   }
 }
 
-/** 清空全部数据：本机 + 云端一起清空（同步配置保留），需二次确认 */
+/** 清空全部数据：本机 + 云端一起清空（同步配置保留），连续两次确认才会执行 */
 async function onResetAll(): Promise<void> {
+  // 第一次确认：说明影响范围
   try {
     await showConfirmDialog({
       title: '清空全部数据',
       message:
-        '将删除本机与云端 rent-data 的全部记录（含历史删除记录），并立即同步生效。Token 等配置保留，之后新增记录照常自动同步。云端 git 历史仍保存旧版本。确定继续吗？',
-      confirmButtonText: '全部删除',
+        '将删除本机与云端 rent-data 的全部记录（含历史删除记录），并立即同步生效。Token 等配置保留，之后新增记录照常自动同步。确定继续吗？',
+      confirmButtonText: '继续',
       cancelButtonText: '取消'
     })
   } catch {
     return // 用户取消
   }
+
+  // 第二次确认：防止误触，措辞更重
+  try {
+    await showConfirmDialog({
+      title: '再次确认',
+      message:
+        '清空后所有记录会立即从本机与云端消失（云端 git 历史仍保留旧版本，可联系恢复）。真的要全部删除吗？',
+      confirmButtonText: '全部删除',
+      cancelButtonText: '再想想'
+    })
+  } catch {
+    return // 用户取消
+  }
+
   try {
     await store.resetAll()
     showToast('已清空全部数据')
@@ -212,7 +227,7 @@ function onAutoPushChange(value: boolean): void {
       <section class="sync-card danger-card">
         <h2 class="card-heading">危险操作</h2>
         <p class="danger-tip">
-          清空本机与云端的全部记录；同步配置（Token 等）保留，
+          清空本机与云端的全部记录（需连续两次确认）；同步配置（Token 等）保留，
           清空后新增 / 修改 / 删除都会照常自动同步到 rent-data。
         </p>
         <van-button round block type="danger" :loading="store.syncing" @click="onResetAll">
